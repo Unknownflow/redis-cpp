@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
     std::cout << "Client connected\n";
 
     if (client_fd >= 0) {
-      std::thread(handle_client, client_fd).detach();
+      std::thread(handle_socket, client_fd).detach();
     }
   }
   
