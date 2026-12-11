@@ -9,15 +9,7 @@
 #include <netdb.h>
 #include <thread>
 
-void handle_connection(int server_fd) {
-  struct sockaddr_in client_addr;
-  int client_addr_len = sizeof(client_addr);
-  std::cout << "Waiting for a client to connect...\n";
-
-  // accepting connection request
-  int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
-  std::cout << "Client connected\n";
-
+void handle_socket(int client_fd) {
   char buffer[1024];
   while (true) {
     int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
@@ -66,14 +58,22 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  struct sockaddr_in client_addr;
+  int client_addr_len = sizeof(client_addr);
+  std::cout << "Waiting for a client to connect...\n";
+
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   std::cout << "Logs from your program will appear here!\n";
 
-  std::thread t1(handle_connection, server_fd);
-  std::thread t2(handle_connection, server_fd);
+  while (true) {
+    // accepting connection request
+    int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+    std::cout << "Client connected\n";
 
-  t1.join();
-  t2.join();
+    if (client_fd >= 0) {
+      std::thread(handle_client, client_fd).detach();
+    }
+  }
   
   close(server_fd);
 
