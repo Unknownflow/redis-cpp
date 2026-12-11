@@ -9,7 +9,7 @@
 #include <netdb.h>
 #include <thread>
 
-void handle_loop() {
+void handle_loop(int client_fd) {
   char buffer[1024];
   while (true) {
     int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
@@ -67,8 +67,8 @@ int main(int argc, char **argv) {
   int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
   std::cout << "Client connected\n";
 
-  handle_loop();
-  std::thread newThread(handle_loop);
+  handle_loop(client_fd);
+  std::thread newThread(handle_loop, client_fd);
   
   close(client_fd);
   close(server_fd);
