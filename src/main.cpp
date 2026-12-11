@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
   int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
   std::cout << "Client connected\n";
 
-  handle_loop(client_fd);
+  std::thread newThread(handle_loop, client_fd);
   std::thread newThread(handle_loop, client_fd);
   
   close(client_fd);
