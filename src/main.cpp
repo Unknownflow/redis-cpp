@@ -10,6 +10,10 @@
 #include <thread>
 
 void handle_loop(int client_fd) {
+  // accepting connection request
+  int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+  std::cout << "Client connected\n";
+
   char buffer[1024];
   while (true) {
     int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
@@ -63,12 +67,11 @@ int main(int argc, char **argv) {
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   std::cout << "Logs from your program will appear here!\n";
 
-  // accepting connection request
-  int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
-  std::cout << "Client connected\n";
+  std::thread t1(handle_loop, client_fd);
+  std::thread t2(handle_loop, client_fd);
 
-  std::thread newThread(handle_loop, client_fd);
-  std::thread newThread(handle_loop, client_fd);
+  t1.join();
+  t2.join();
   
   close(client_fd);
   close(server_fd);
