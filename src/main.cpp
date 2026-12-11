@@ -9,7 +9,7 @@
 #include <netdb.h>
 #include <thread>
 
-void handle_loop(int client_fd) {
+void handle_loop(int server_fd) {
   // accepting connection request
   int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
   std::cout << "Client connected\n";
@@ -67,8 +67,8 @@ int main(int argc, char **argv) {
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   std::cout << "Logs from your program will appear here!\n";
 
-  std::thread t1(handle_loop, client_fd);
-  std::thread t2(handle_loop, client_fd);
+  std::thread t1(handle_loop, server_fd);
+  std::thread t2(handle_loop, server_fd);
 
   t1.join();
   t2.join();
