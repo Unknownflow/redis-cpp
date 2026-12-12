@@ -38,3 +38,8 @@ std::string format_array(std::vector<std::string> array) {
   }
   return result;
 }
+
+std::string format_null_array() {
+  return "*-1\r\n";
+}
+

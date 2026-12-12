@@ -15,3 +15,5 @@ std::string format_null_bulk_string();
 std::string format_integer(int num);
 
 std::string format_array(std::vector<std::string> array);
+
+std::string format_null_array();

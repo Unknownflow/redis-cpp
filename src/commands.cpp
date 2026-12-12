@@ -9,8 +9,15 @@
 #include <optional>
 #include <deque>
 #include <algorithm>
+#include <thread>
 #include "utils.h"
 #include "commands.h"
+#include <semaphore>
+
+struct Waiter {
+  std::binary_semaphore ready{0};
+  std::optional<std::string> value;
+};
 
 namespace {
 
@@ -18,6 +25,7 @@ using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 std::unordered_map<std::string, std::deque<std::string>> list_map;
+std::unordered_map<std::string, std::deque<std::shared_ptr<Waiter>>> waiters;
 
 std::string handle_set(const std::vector<std::string>& args) {
   std::string key = args[1];
@@ -70,6 +78,11 @@ std::string handle_lpush(const std::vector<std::string>& args) {
   for (int i = 2; i < std::size(args); i++) {
     std::string elem = args[i];
     list_map[list_name].push_front(elem);
+    if (waiters[list_name].size() > 0) {
+      waiters[list_name].front()->value = elem;
+      waiters[list_name].front()->ready.release();
+      waiters[list_name].pop_front();
+    }
   }
 
   int total_elems = list_map[list_name].size();
@@ -82,6 +95,11 @@ std::string handle_rpush(const std::vector<std::string>& args) {
   for (int i = 2; i < std::size(args); i++) {
     std::string elem = args[i];
     list_map[list_name].push_back(elem);
+    if (waiters[list_name].size() > 0) {
+      waiters[list_name].front()->value = list_map[list_name].front();
+      waiters[list_name].front()->ready.release();
+      waiters[list_name].pop_front();
+    }
   }
 
   int total_elems = list_map[list_name].size();
@@ -162,6 +180,50 @@ std::string handle_lpop(const std::vector<std::string>& args) {
   return format_null_bulk_string();
 }
 
+std::string handle_blpop(const std::vector<std::string>& args) {
+  std::string list_name = args[1];
+
+  // list name not present
+  if (!list_map.contains(list_name)) {
+    return format_null_bulk_string();
+  }
+
+  // if element exists, return immediately
+  if (list_map[list_name].size() != 0) {
+    list_map[list_name].pop_front();
+    return format_array({list_name, list_map[list_name].front()});
+  }
+
+  bool signalled;
+  if (std::size(args) == 3) {
+    int timeout = stoi(args[2]);
+    auto waiter = std::make_shared<Waiter>();
+    waiters[list_name].push_back(waiter);
+
+    if (timeout == 0) {
+      // infinite timeout
+      waiter->ready.acquire();
+      signalled = true;
+
+    } else {
+      auto deadline = std::chrono::system_clock::now()
+                    + std::chrono::seconds(timeout);
+      
+      signalled = waiter->ready.try_acquire_until(deadline);
+    }
+
+    if (!signalled && !waiter->value.has_value()) {
+      // still unfulfilled: cancel waiting request
+      std::erase(waiters[list_name], waiter);
+      return format_null_array();
+    }
+
+    return format_array({list_name, *waiter->value});
+  }
+
+  return format_null_array();
+}
+
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
@@ -176,6 +238,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "lrange") return handle_lrange(args);
     if (command == "llen")   return handle_llen(args);
     if (command == "lpop")   return handle_lpop(args);
+    if (command == "blpop")  return handle_blpop(args);
 
     return "";
 }
