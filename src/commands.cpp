@@ -191,7 +191,7 @@ std::string handle_blpop(const std::vector<std::string>& args) {
 
   bool signalled;
   if (std::size(args) == 3) {
-    int timeout = stoi(args[2]);
+    float timeout = stof(args[2]);
     auto waiter = std::make_shared<Waiter>();
     waiters[list_name].push_back(waiter);
 
