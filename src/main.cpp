@@ -103,8 +103,8 @@ std::string execute_command(const std::vector<std::string>& args) {
       if (start < 0) {
         start += size;
       }
-      if (end < 0) {
-        end += size;
+      if (stop < 0) {
+        stop += size;
       }
 
       if (start >= size || start > stop) {
