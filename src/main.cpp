@@ -90,13 +90,14 @@ std::string execute_command(const std::vector<std::string>& args) {
     std::string list_name = args[1];
     int start = std::stoi(args[2]);
     int stop = std::stoi(args[3]);
-    stop = std::min(stop, num_args);
     std::vector<std::string> elems;
 
     if (!list_map.contains(list_name) || start >= num_args || start > stop) {
 
     } else {
       std::vector<std::string> list = list_map[list_name];
+      stop = std::min(stop, list.size());
+
       for (int i = start; i <= stop; i++) {
         elems.push_back(list[i]);
       }
