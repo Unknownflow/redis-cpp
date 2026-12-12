@@ -200,11 +200,10 @@ std::string handle_blpop(const std::vector<std::string>& args) {
       waiter->ready.acquire();
       signalled = true;
 
-    } else {
-      auto deadline = std::chrono::system_clock::now()
-                    + std::chrono::duration<float>(timeout);
-      
-      signalled = waiter->ready.try_acquire_until(deadline);
+    } else {      
+      signalled = waiter->ready.try_acquire_for(
+        std::chrono::duration<double>(timeout)
+      );
     }
 
     if (!signalled && !waiter->value.has_value()) {
