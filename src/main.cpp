@@ -14,6 +14,7 @@
 #include <chrono>
 #include <optional>
 #include <vector>
+#include <algorithm>
 #include "utils.h"
 
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
@@ -92,14 +93,20 @@ std::string execute_command(const std::vector<std::string>& args) {
     int stop = std::stoi(args[3]);
     std::vector<std::string> elems;
 
-    if (!list_map.contains(list_name) || start >= num_args || start > stop) {
-
+    if (!list_map.contains(list_name)){
+      // do nothing
     } else {
       std::vector<std::string> list = list_map[list_name];
-      stop = std::min(stop, list.size());
+      int size = static_cast<int>(list.size());
 
-      for (int i = start; i <= stop; i++) {
-        elems.push_back(list[i]);
+      if (start >= size || start > stop) {
+        // do nothing
+      } else {
+        stop = std::min(stop, size);
+
+        for (int i = start; i <= stop; i++) {
+          elems.push_back(list[i]);
+        }
       }
     }
 
