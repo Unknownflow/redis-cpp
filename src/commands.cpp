@@ -202,7 +202,7 @@ std::string handle_blpop(const std::vector<std::string>& args) {
 
     } else {
       auto deadline = std::chrono::system_clock::now()
-                    + std::chrono::seconds(timeout);
+                    + std::chrono::duration<float>(timeout);
       
       signalled = waiter->ready.try_acquire_until(deadline);
     }
