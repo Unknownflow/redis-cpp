@@ -159,6 +159,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "rpush")  return handle_rpush(args);
     if (command == "lrange") return handle_lrange(args);
     if (command == "llen")   return handle_llen(args);
+    if (command == "lpop")   return handle_lpop(args);
 
     return "";
 }
