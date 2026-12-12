@@ -9,6 +9,8 @@
 #include <netdb.h>
 #include <thread>
 #include <string_view>
+#include <algorithm>
+#include <cctype>
 
 // takes a copy by value
 std::string to_lower(std::string s) {   
@@ -18,12 +20,48 @@ std::string to_lower(std::string s) {
 }
 
 void parse_command(std::string command, int client_fd) {
-  std::string lowercase_command = to_lower(command);
-  if (lowercase_command.starts_with("ping")) {
+  int total_elements;
+  int ptr = 1;
+
+  // get total elements in resp array
+  while (ptr < command.length()) {
+    char c = command[ptr];
+    if (c < '0' || c > '9') {
+      total_elements = std::stoi(command.substr(1, ptr-1));
+      break;
+    }
+    ptr++;
+  }
+
+  // retrieve all arguments in the array
+  std::string args[total_elements]; 
+  for (int i = 0; i < total_elements; i++) {
+    bool is_arg_found = false;
+    while (ptr < command.length() && !is_arg_found) {
+      ptr += 3;
+      int arg_length;
+      for (int j = ptr; j < command.length(); j++) {
+        char c = command[j];
+
+        if (c < '0' || c > '9') {
+          arg_length = std::stoi(command.substr(ptr, j-ptr));
+          ptr = j + 2;
+          break;
+        }
+      }
+      args[i] = command.substr(ptr, arg_length);
+      ptr += arg_length;
+      is_arg_found = true;
+    }
+  }
+
+  // verify command type
+  std::string command_type = to_lower(args[0]);
+  if (command_type == "ping") {
     const char *response = "+PONG\r\n";
     send(client_fd, response, strlen(response), 0);
-  } else if (lowercase_command.starts_with("echo")) {
-    std::string response = command.substr(5);
+  } else if (command_type == "echo") {
+    std::string response = "$" + std::tostring(args[1].size()) + "\r\n" + args[1] + "\r\n";
     send(client_fd, response.data(), response.size(), 0);
   }
 }
@@ -35,7 +73,7 @@ void handle_socket(int client_fd) {
     if (bytes_received <= 0) {
       break;
     }
-    std::string command(buffer);
+    std::string command(buffer, bytes_received);
     parse_command(command, client_fd);
   }
 
