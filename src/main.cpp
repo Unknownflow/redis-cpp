@@ -102,8 +102,6 @@ std::string execute_command(const std::vector<std::string>& args) {
       if (start >= size || start > stop) {
         // do nothing
       } else {
-        stop = std::min(stop, size);
-
         for (int i = start; i <= stop; i++) {
           elems.push_back(list[i]);
         }
