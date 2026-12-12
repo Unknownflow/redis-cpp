@@ -99,6 +99,14 @@ std::string execute_command(const std::vector<std::string>& args) {
       std::vector<std::string> list = list_map[list_name];
       int size = static_cast<int>(list.size());
 
+      // normalise negative inputs
+      if (start < 0) {
+        start += size;
+      }
+      if (end < 0) {
+        end += size;
+      }
+
       if (start >= size || start > stop) {
         // do nothing
       } else {
