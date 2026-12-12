@@ -9,26 +9,10 @@
 #include <netdb.h>
 #include <thread>
 #include <string_view>
-#include <algorithm>
 #include <cctype>
 #include <unordered_map>
 
 std::unordered_map<std::string, std::string> table;
-
-// takes a copy by value
-std::string to_lower(std::string s) {   
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-    return s;
-}
-
-std::string format_simple_string(std::string s) {
-  return "+" + s + "\r\n";
-}
-
-std::string format_bulk_string(std::string s) {
-  return "$" + std::to_string(s.size()) + "\r\n" + s + "\r\n";
-}
 
 void parse_command(std::string command, int client_fd) {
   int total_elements;
