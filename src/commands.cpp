@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <optional>
 #include <deque>
+#include <algorithm>
 #include "utils.h"
 #include "commands.h"
 
@@ -142,22 +143,14 @@ std::string handle_lpop(const std::vector<std::string>& args) {
   }
 
   std::deque<std::string> all_elems = list_map[list_name];
-  if (std::size(args) > 3) {
+  if (std::size(args) == 3) {
     std::vector<std::string> removed_elems;
+    int size = static_cast<int>(all_elems.size());
+    int total_elems_to_remove = std::min(size, stoi(args[2]));
 
-    for (int i = 2; i < std::size(args); i++) {
-      // no more elements to remove from deque
-      if (all_elems.size() == 0) {
-        break;
-      }
-
-      int idx = stoi(args[i]);
-      removed_elems.push_back(all_elems[idx]);
-
-      // remove elem at index (idx) in deque
-      if (idx >= 0 && idx < all_elems.size()) {
-        all_elems.erase(all_elems.begin() + idx);
-      }
+    for (int i = 2; i < total_elems_to_remove; i++) {
+      removed_elems.push_back(all_elems.front());
+      all_elems.pop_front();
     }
 
     return format_array(removed_elems);
