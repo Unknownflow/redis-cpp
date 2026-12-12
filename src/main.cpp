@@ -81,8 +81,7 @@ std::string execute_command(const std::vector<std::string>& args) {
 
     for (int i = 2; i < num_args; i++) {
       std::string elem = args[i];
-      std::vector<std::string> vec = list_map[list_name];
-      vec.emplace(vec.begin(), elem);
+      list_map[list_name].emplace(list_map[list_name].begin(), elem);
     }
 
     int total_elems = list_map[list_name].size();
