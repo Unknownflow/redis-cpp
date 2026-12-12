@@ -224,7 +224,7 @@ std::string handle_type(const std::vector<std::string>& args) {
     return format_simple_string("none");
   }
 
-  return typeid(list_map[key].front()).name();
+  return format_simple_string(typeid(list_map[key].front()).name());
 }
 
 }
