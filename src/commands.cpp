@@ -123,6 +123,16 @@ std::string handle_lrange(const std::vector<std::string>& args) {
   return format_array(elems);
 }
 
+std::string handle_llen(const std::vector<std::string>& args) {
+  std::string list_name = args[1];
+
+  if (list_map.contains(list_name)) {
+    return format_integer(list_map[list_name].size());
+  }
+
+  return format_integer(0);
+}
+
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
@@ -135,6 +145,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "lpush")  return handle_lpush(args);
     if (command == "rpush")  return handle_rpush(args);
     if (command == "lrange") return handle_lrange(args);
+    if (command == "llen")   return handle_llen(args);
 
     return "";
 }
