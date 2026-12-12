@@ -148,18 +148,19 @@ std::string handle_lpop(const std::vector<std::string>& args) {
     int size = static_cast<int>(all_elems.size());
     int total_elems_to_remove = std::min(size, stoi(args[2]));
 
-    for (int i = 2; i < total_elems_to_remove; i++) {
+    for (int i = 0; i < total_elems_to_remove; i++) {
       removed_elems.push_back(all_elems.front());
       all_elems.pop_front();
     }
 
     return format_array(removed_elems);
-  } else {
+  } else if (std::size(args) == 2) {
     std::string first = all_elems.front();
     all_elems.pop_front();
     return format_bulk_string(first);
   }
 
+  return format_null_bulk_string();
 }
 
 }
