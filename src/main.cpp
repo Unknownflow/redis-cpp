@@ -11,12 +11,23 @@
 #include <string_view>
 #include <algorithm>
 #include <cctype>
+#include <unordered_map>
+
+std::unordered_map<std::string, std::string> table;
 
 // takes a copy by value
 std::string to_lower(std::string s) {   
     std::transform(s.begin(), s.end(), s.begin(),
                    [](unsigned char c) { return std::tolower(c); });
     return s;
+}
+
+std::string format_simple_string(std::string s) {
+  return "+" + s + "\r\n";
+}
+
+std::string format_bulk_string(std::string s) {
+  return "$" + std::to_string(s.size()) + "\r\n" + s + "\r\n";
 }
 
 void parse_command(std::string command, int client_fd) {
@@ -57,13 +68,23 @@ void parse_command(std::string command, int client_fd) {
 
   // verify command type
   std::string command_type = to_lower(args[0]);
+  std::string response = "";
   if (command_type == "ping") {
-    const char *response = "+PONG\r\n";
-    send(client_fd, response, strlen(response), 0);
+    response = format_simple_string("PONG");
   } else if (command_type == "echo") {
-    std::string response = "$" + std::to_string(args[1].size()) + "\r\n" + args[1] + "\r\n";
-    send(client_fd, response.data(), response.size(), 0);
+    response = format_bulk_string(args[1]);
+  } else if (command_type == "set") {
+    std::string key = args[1];
+    std::string val = args[2];
+    table[key] = val;
+    response = format_simple_string("OK");
+  } else if (command_type == "get") {
+    std::string key = args[1];
+    std::string val = table.at(key);
+    response = format_bulk_string(val);
   }
+  send(client_fd, response.data(), response.size(), 0);
+
 }
 
 void handle_socket(int client_fd) {
