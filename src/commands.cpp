@@ -218,6 +218,15 @@ std::string handle_blpop(const std::vector<std::string>& args) {
   return format_null_array();
 }
 
+std::string handle_type(const std::vector<std::string>& args) {
+  std::string key = args[1];
+  if (!list_map.contains(key)) {
+    return format_simple_string("none");
+  }
+
+  return typeid(list_map[key].front()).name();
+}
+
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
@@ -233,6 +242,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "llen")   return handle_llen(args);
     if (command == "lpop")   return handle_lpop(args);
     if (command == "blpop")  return handle_blpop(args);
+    if (command == "type")   return handle_type(args);
 
     return "";
 }
