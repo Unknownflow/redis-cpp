@@ -19,7 +19,7 @@ using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 
-std::string execute_command(std::string command_type, std::string args[]) {
+std::string execute_command(std::string args[]) {
   // verify command type
   std::string command_type = to_lower(args[0]);
   std::string response = "";
@@ -31,7 +31,7 @@ std::string execute_command(std::string command_type, std::string args[]) {
     std::string key = args[1];
     std::string val = args[2];
     
-    if (args.length > 4) {
+    if (args.length() > 4) {
       // expiry flag given
       std::string opt_key = args[3];
       int opt_val = std::stoi(args[4]);
