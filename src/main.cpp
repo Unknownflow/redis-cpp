@@ -9,8 +9,8 @@
 #include <netdb.h>
 #include <thread>
 #include <string_view>
-#include <cctype>
 #include <unordered_map>
+#include "utils.h"
 
 std::unordered_map<std::string, std::string> table;
 

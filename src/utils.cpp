@@ -1,5 +1,6 @@
 #include <string>
 #include <algorithm>
+#include <cctype>
 
 // takes a copy by value
 std::string to_lower(std::string s) {   
