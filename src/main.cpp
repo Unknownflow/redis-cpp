@@ -76,9 +76,12 @@ std::string execute_command(const std::vector<std::string>& args) {
 
   } else if (command_type == "rpush") {
     std::string list_name = args[1];
-    std::string elem = args[2];
 
-    list_map[list_name].push_back(elem);
+    for (int i = 2; i < std::size(args); i++) {
+      std::string elem = args[i];
+      list_map[list_name].push_back(elem);
+    }
+
     int total_elems = list_map[list_name].size();
     response = format_integer(total_elems);
 
@@ -128,6 +131,7 @@ std::vector<std::string> parse_input(std::string command) {
 
 void handle_socket(int client_fd) {
   char buffer[1024];
+
   while (true) {
     int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
     if (bytes_received <= 0) {
@@ -138,7 +142,6 @@ void handle_socket(int client_fd) {
     std::vector<std::string> args = parse_input(command);
     std::string response = execute_command(args);
     send(client_fd, response.data(), response.size(), 0);
-
   }
 
   close(client_fd);
