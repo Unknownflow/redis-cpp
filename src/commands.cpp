@@ -137,13 +137,36 @@ std::string handle_llen(const std::vector<std::string>& args) {
 std::string handle_lpop(const std::vector<std::string>& args) {
   std::string list_name = args[1];
 
-  if (list_map.contains(list_name)) {
-    std::string first = list_map[list_name].front();
-    list_map[list_name].pop_front();
+  if (!listmap.contains(list_name)) {
+    return format_null_bulk_string();
+  }
+
+  std::deque<std::string> all_elems = list_map[list_name];
+  if (std::size(args) > 3) {
+    std::vector<std::string> removed_elems;
+
+    for (int i = 2; i < std::size(args); i++) {
+      // no more elements to remove from deque
+      if (all_elems.size() == 0) {
+        break;
+      }
+
+      int idx = stoi(args[i]);
+      removed_elems.push_back(all_elems[idx]);
+
+      // remove elem at index (idx) in deque
+      if (idx >= 0 && idx < all_elems.size()) {
+        all_elems.erase(all_elems.begin() + idx);
+      }
+    }
+
+    return format_array(removed_elems);
+  } else {
+    std::string first = all_elems.front();
+    all_elems.pop_front();
     return format_bulk_string(first);
   }
 
-  return format_null_bulk_string();
 }
 
 }
