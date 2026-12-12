@@ -21,6 +21,7 @@ std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 
 std::string execute_command(std::string command_type, std::string args[]) {
   // verify command type
+  std::string command_type = to_lower(args[0]);
   std::string response = "";
   if (command_type == "ping") {
     response = format_simple_string("PONG");
@@ -30,7 +31,7 @@ std::string execute_command(std::string command_type, std::string args[]) {
     std::string key = args[1];
     std::string val = args[2];
     
-    if (args.size() > 4) {
+    if (args.length > 4) {
       // expiry flag given
       std::string opt_key = args[3];
       int opt_val = std::stoi(args[4]);
@@ -109,8 +110,7 @@ void parse_command(std::string command, int client_fd) {
     }
   }
   
-  std::string command_type = to_lower(args[0]);
-  std::string response = execute_command(command_type, args);
+  std::string response = execute_command(args);
 
   send(client_fd, response.data(), response.size(), 0);
 }
