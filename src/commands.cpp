@@ -7,6 +7,7 @@
 #include <vector>
 #include <algorithm>
 #include <optional>
+#include <deque>
 #include "utils.h"
 #include "commands.h"
 
@@ -15,7 +16,7 @@ namespace {
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
-std::unordered_map<std::string, std::vector<std::string>> list_map;
+std::unordered_map<std::string, std::deque<std::string>> list_map;
 
 std::string handle_set(const std::vector<std::string>& args) {
   std::string key = args[1];
@@ -67,7 +68,7 @@ std::string handle_lpush(const std::vector<std::string>& args) {
 
   for (int i = 2; i < std::size(args); i++) {
     std::string elem = args[i];
-    list_map[list_name].emplace(list_map[list_name].begin(), elem);
+    list_map[list_name].push_front(elem);
   }
 
   int total_elems = list_map[list_name].size();
@@ -95,7 +96,7 @@ std::string handle_lrange(const std::vector<std::string>& args) {
   if (!list_map.contains(list_name)){
     // if list does not exist, do nothing
   } else {
-    std::vector<std::string> list = list_map[list_name];
+    std::deque<std::string> list = list_map[list_name];
     int size = static_cast<int>(list.size());
 
     // normalise negative inputs
@@ -131,6 +132,18 @@ std::string handle_llen(const std::vector<std::string>& args) {
   }
 
   return format_integer(0);
+}
+
+std::string handle_lpop(const std::vector<std::string>& args) {
+  std::string list_name = args[1];
+
+  if (list_map.contains(list_name)) {
+    std::string first = list_map[list_name].front();
+    list_map[list_name].pop_front();
+    return format_bulk_string(first);
+  }
+
+  return format_null_bulk_string();
 }
 
 }
