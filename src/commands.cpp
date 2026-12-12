@@ -183,11 +183,6 @@ std::string handle_lpop(const std::vector<std::string>& args) {
 std::string handle_blpop(const std::vector<std::string>& args) {
   std::string list_name = args[1];
 
-  // list name not present
-  if (!list_map.contains(list_name)) {
-    return format_null_bulk_string();
-  }
-
   // if element exists, return immediately
   if (list_map[list_name].size() != 0) {
     list_map[list_name].pop_front();
