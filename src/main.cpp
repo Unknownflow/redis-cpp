@@ -24,7 +24,7 @@ void parse_command(std::string command, int client_fd) {
     send(client_fd, response, strlen(response), 0);
   } else if (lowercase_command.starts_with("echo")) {
     std::string response = command.substr(5);
-    send(client_fd, response.data, response.size(), 0);
+    send(client_fd, response.data(), response.size(), 0);
   }
 }
 
