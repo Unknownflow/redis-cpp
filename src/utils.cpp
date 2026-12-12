@@ -30,8 +30,9 @@ std::string format_integer(int num) {
 }
 
 std::string format_array(std::vector<std::string> array) {
-  std::string result = std::format("*{}{}", array.size(), CRLF);
-  for (int i = 0; i < sizeof(array); i++) {
+  int size = array.size();
+  std::string result = std::format("*{}{}", size, CRLF);
+  for (int i = 0; i < size; i++) {
     std::string str = array[i];
     result += std::format("${}{}{}{}", str.length(), CRLF, str, CRLF);
   }
