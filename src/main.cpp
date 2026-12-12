@@ -13,13 +13,14 @@
 #include <ctime>
 #include <chrono>
 #include <optional>
+#include <vector>
 #include "utils.h"
 
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 
-std::string execute_command(std::string args[]) {
+std::string execute_command(const std::vector<std::string>& args) {
   // verify command type
   std::string command_type = to_lower(args[0]);
   std::string response = "";
@@ -89,7 +90,7 @@ void parse_command(std::string command, int client_fd) {
   }
 
   // retrieve all arguments in the array
-  std::string args[total_elements]; 
+  std::vector<std::string> args(total_elements); 
   for (int i = 0; i < total_elements; i++) {
     bool is_arg_found = false;
     while (ptr < command.length() && !is_arg_found) {
