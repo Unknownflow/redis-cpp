@@ -87,7 +87,7 @@ std::string execute_command(const std::vector<std::string>& args) {
   return response;
 }
 
-void parse_command(std::string command, int client_fd) {
+std::vector<std::string> parse_input(std::string command) {
   int total_elements;
   int ptr = 1;
 
@@ -123,9 +123,7 @@ void parse_command(std::string command, int client_fd) {
     }
   }
   
-  std::string response = execute_command(args);
-
-  send(client_fd, response.data(), response.size(), 0);
+  return args;
 }
 
 void handle_socket(int client_fd) {
@@ -136,7 +134,11 @@ void handle_socket(int client_fd) {
       break;
     }
     std::string command(buffer, bytes_received);
-    parse_command(command, client_fd);
+
+    std::vector<std::string> args = parse_input(command);
+    std::string response = execute_command(args);
+    send(client_fd, response.data(), response.size(), 0);
+
   }
 
   close(client_fd);
