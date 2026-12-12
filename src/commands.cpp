@@ -220,11 +220,11 @@ std::string handle_blpop(const std::vector<std::string>& args) {
 
 std::string handle_type(const std::vector<std::string>& args) {
   std::string key = args[1];
-  if (!list_map.contains(key)) {
-    return format_simple_string("none");
+  if (table.contains(key)) {
+    return format_simple_string("string");
   }
 
-  return format_simple_string(typeid(table[key].first).name());
+  return format_simple_string("none");
 }
 
 }
