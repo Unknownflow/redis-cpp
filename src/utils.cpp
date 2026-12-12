@@ -1,6 +1,10 @@
-#include <string>
+#include "utils.h"
 #include <algorithm>
 #include <cctype>
+#include <vector>
+#include <format>
+
+constexpr char CRLF[] = "\r\n";
 
 // takes a copy by value
 std::string to_lower(std::string s) {   
@@ -9,12 +13,12 @@ std::string to_lower(std::string s) {
     return s;
 }
 
-std::string format_simple_string(std::string s) {
-  return "+" + s + "\r\n";
+std::string format_simple_string(std::string_view s) {
+  return std::format("+{}{}", s, CRLF);
 }
 
-std::string format_bulk_string(std::string s) {
-  return "$" + std::to_string(s.size()) + "\r\n" + s + "\r\n";
+std::string format_bulk_string(std::string_view s) {
+  return std::format("${}{}{}{}", s.size(), CRLF, s, CRLF);
 }
 
 std::string format_null_bulk_string() {
@@ -22,5 +26,14 @@ std::string format_null_bulk_string() {
 }
 
 std::string format_integer(int num) {
-  return ":" + std::to_string(num) + "\r\n";
+  return std::format(":{}{}", num, CRLF);
+}
+
+std::string format_array(std::vector<std::string> array) {
+  std::string result = std::format("*{}{}", sizeof(array), CRLF);
+  for (int i = 0; i < sizeof(array); i++) {
+    std::string str = array[i];
+    result += std::format("${}{}{}{}", str.length(), CRLF, str, CRLF);
+  }
+  return result;
 }

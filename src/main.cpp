@@ -25,6 +25,7 @@ std::string execute_command(const std::vector<std::string>& args) {
   // verify command type
   std::string command_type = to_lower(args[0]);
   std::string response = "";
+  int num_args = std::size(args);
   if (command_type == "ping") {
     response = format_simple_string("PONG");
 
@@ -35,7 +36,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     std::string key = args[1];
     std::string val = args[2];
     
-    if (std::size(args) > 4) {
+    if (num_args > 4) {
       // expiry flag given
       std::string opt_key = args[3];
       int opt_val = std::stoi(args[4]);
@@ -77,13 +78,31 @@ std::string execute_command(const std::vector<std::string>& args) {
   } else if (command_type == "rpush") {
     std::string list_name = args[1];
 
-    for (int i = 2; i < std::size(args); i++) {
+    for (int i = 2; i < num_args; i++) {
       std::string elem = args[i];
       list_map[list_name].push_back(elem);
     }
 
     int total_elems = list_map[list_name].size();
     response = format_integer(total_elems);
+
+  } else if (command_type == "lrange") {
+    std::string list_name = args[1];
+    int start = std::stoi(args[2]);
+    int stop = std::stoi(args[3]);
+    stop = std::min(stop, num_args);
+    std::vector<std::string> elems;
+
+    if (!list_map.contains(list_name) || start >= num_args || start > stop) {
+
+    } else {
+      std::vector<std::string> list = list_map[list_name];
+      for (int i = start; i <= stop; i++) {
+        elems.push_back(list[i]);
+      }
+    }
+
+    response = format_array(elems);
 
   }
 
