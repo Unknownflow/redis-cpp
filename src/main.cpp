@@ -17,6 +17,17 @@ std::string to_lower(std::string s) {
     return s;
 }
 
+void parse_command(std::string command, int client_fd) {
+  std::string lowercase_command = to_lower(command);
+  if (lowercase_command.starts_with("ping")) {
+    const char *response = "+PONG\r\n";
+    send(client_fd, response, strlen(response), 0);
+  } else if (lowercase_command.starts_with("echo")) {
+    std::string response = command.substr(5);
+    send(client_fd, response.data, response.size(), 0);
+  }
+}
+
 void handle_socket(int client_fd) {
   char buffer[1024];
   while (true) {
@@ -29,17 +40,6 @@ void handle_socket(int client_fd) {
   }
 
   close(client_fd);
-}
-
-void parse_command(std::string command, int client_fd) {
-  std::string lowercase_command = to_lower(command);
-  if (lowercase_command.starts_with("ping")) {
-    const char *response = "+PONG\r\n";
-    send(client_fd, response, strlen(response), 0);
-  } else if (lowercase_command.starts_with("echo")) {
-    const char *response = command.substr(5);
-    send(client_fd, response, strlen(response), 0);
-  }
 }
 
 int main(int argc, char **argv) {
