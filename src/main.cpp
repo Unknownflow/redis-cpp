@@ -31,7 +31,7 @@ std::string execute_command(std::string args[]) {
     std::string key = args[1];
     std::string val = args[2];
     
-    if (args.length() > 4) {
+    if (std::size(args) > 4) {
       // expiry flag given
       std::string opt_key = args[3];
       int opt_val = std::stoi(args[4]);
