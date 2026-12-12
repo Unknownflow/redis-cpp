@@ -19,6 +19,7 @@
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
+std::vector<std::string> list;
 
 std::string execute_command(const std::vector<std::string>& args) {
   // verify command type
@@ -70,6 +71,10 @@ std::string execute_command(const std::vector<std::string>& args) {
       // not expired
       response = format_bulk_string(val);
     }
+  } else if (command_type == "rpush") {
+    std::string elem = args[2];
+    list.push_back(elem)
+    response = format_simple_string(std::to_string(list.size()));
   }
 
   return response;
