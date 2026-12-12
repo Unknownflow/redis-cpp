@@ -100,7 +100,9 @@ std::string execute_command(const std::vector<std::string>& args) {
       int size = static_cast<int>(list.size());
 
       // normalise negative inputs
-      if (start < 0) {
+      if (start < -size) {
+        start = 0;
+      } else if (start < 0) {
         start += size;
       }
       if (stop < 0) {
