@@ -137,7 +137,7 @@ std::string handle_llen(const std::vector<std::string>& args) {
 std::string handle_lpop(const std::vector<std::string>& args) {
   std::string list_name = args[1];
 
-  if (!listmap.contains(list_name)) {
+  if (!list_map.contains(list_name)) {
     return format_null_bulk_string();
   }
 
