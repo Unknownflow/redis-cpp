@@ -23,7 +23,7 @@ std::string handle_set(const std::vector<std::string>& args) {
   
   if (std::size(args) > 4) {
     // expiry flag given
-    std::string opt_key = args[3];
+    std::string opt_key = args[3]; // accept only EX or PX for now
     int opt_val = std::stoi(args[4]);
     
     auto now = std::chrono::system_clock::now();
@@ -93,7 +93,7 @@ std::string handle_lrange(const std::vector<std::string>& args) {
   std::vector<std::string> elems;
 
   if (!list_map.contains(list_name)){
-    // do nothing
+    // if list does not exist, do nothing
   } else {
     std::vector<std::string> list = list_map[list_name];
     int size = static_cast<int>(list.size());
@@ -109,8 +109,9 @@ std::string handle_lrange(const std::vector<std::string>& args) {
     }
 
     if (start >= size || start > stop) {
-      // do nothing
+      // if range is invalid, do nothing
     } else {
+      // stop should not exceed length of array
       stop = std::min(stop, size-1);
 
       for (int i = start; i <= stop; i++) {
