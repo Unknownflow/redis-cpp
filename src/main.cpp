@@ -61,7 +61,7 @@ void parse_command(std::string command, int client_fd) {
     const char *response = "+PONG\r\n";
     send(client_fd, response, strlen(response), 0);
   } else if (command_type == "echo") {
-    std::string response = "$" + std::tostring(args[1].size()) + "\r\n" + args[1] + "\r\n";
+    std::string response = "$" + std::to_string(args[1].size()) + "\r\n" + args[1] + "\r\n";
     send(client_fd, response.data(), response.size(), 0);
   }
 }
