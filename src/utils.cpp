@@ -20,3 +20,7 @@ std::string format_bulk_string(std::string s) {
 std::string format_null_bulk_string() {
   return "$-1\r\n";
 }
+
+std::string format_integer(int num) {
+  return ":" + std::to_string(num) + "\r\n";
+}

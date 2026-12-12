@@ -19,7 +19,7 @@
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
-std::vector<std::string> list;
+std::unordered_map<std::string, std::vector<std::string>> list_map;
 
 std::string execute_command(const std::vector<std::string>& args) {
   // verify command type
@@ -27,8 +27,10 @@ std::string execute_command(const std::vector<std::string>& args) {
   std::string response = "";
   if (command_type == "ping") {
     response = format_simple_string("PONG");
+
   } else if (command_type == "echo") {
     response = format_bulk_string(args[1]);
+
   } else if (command_type == "set") {
     std::string key = args[1];
     std::string val = args[2];
@@ -71,10 +73,15 @@ std::string execute_command(const std::vector<std::string>& args) {
       // not expired
       response = format_bulk_string(val);
     }
+
   } else if (command_type == "rpush") {
+    std::string list_name = args[1];
     std::string elem = args[2];
-    list.push_back(elem)
-    response = format_simple_string(std::to_string(list.size()));
+
+    list_map[list_name].push_back(elem);
+    int total_elems = list_map[list_name].size();
+    response = format_integer(total_elems);
+
   }
 
   return response;
