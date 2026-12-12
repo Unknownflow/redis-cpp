@@ -8,6 +8,14 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <thread>
+#include <string_view>
+
+// takes a copy by value
+std::string to_lower(std::string s) {   
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    return s;
+}
 
 void handle_socket(int client_fd) {
   char buffer[1024];
@@ -16,11 +24,22 @@ void handle_socket(int client_fd) {
     if (bytes_received <= 0) {
       break;
     }
-    const char *response = "+PONG\r\n";
-    send(client_fd, response, strlen(response), 0);
+    std::string command(buffer);
+    parse_command(command, client_fd);
   }
 
   close(client_fd);
+}
+
+void parse_command(std::string command, int client_fd) {
+  std::string lowercase_command = to_lower(command);
+  if (lowercase_command.starts_with("ping")) {
+    const char *response = "+PONG\r\n";
+    send(client_fd, response, strlen(response), 0);
+  } else if (lowercase_command.starts_with("echo")) {
+    const char *response = command.substr(5);
+    send(client_fd, response, strlen(response), 0);
+  }
 }
 
 int main(int argc, char **argv) {
