@@ -19,44 +19,8 @@ using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 
-void parse_command(std::string command, int client_fd) {
-  int total_elements;
-  int ptr = 1;
-
-  // get total elements in resp array
-  while (ptr < command.length()) {
-    char c = command[ptr];
-    if (c < '0' || c > '9') {
-      total_elements = std::stoi(command.substr(1, ptr-1));
-      break;
-    }
-    ptr++;
-  }
-
-  // retrieve all arguments in the array
-  std::string args[total_elements]; 
-  for (int i = 0; i < total_elements; i++) {
-    bool is_arg_found = false;
-    while (ptr < command.length() && !is_arg_found) {
-      ptr += 3;
-      int arg_length;
-      for (int j = ptr; j < command.length(); j++) {
-        char c = command[j];
-
-        if (c < '0' || c > '9') {
-          arg_length = std::stoi(command.substr(ptr, j-ptr));
-          ptr = j + 2;
-          break;
-        }
-      }
-      args[i] = command.substr(ptr, arg_length);
-      ptr += arg_length;
-      is_arg_found = true;
-    }
-  }
-
+std::string execute_command(std::string command_type, std::string args[]) {
   // verify command type
-  std::string command_type = to_lower(args[0]);
   std::string response = "";
   if (command_type == "ping") {
     response = format_simple_string("PONG");
@@ -66,7 +30,7 @@ void parse_command(std::string command, int client_fd) {
     std::string key = args[1];
     std::string val = args[2];
     
-    if (total_elements > 4) {
+    if (args.size() > 4) {
       // expiry flag given
       std::string opt_key = args[3];
       int opt_val = std::stoi(args[4]);
@@ -105,8 +69,50 @@ void parse_command(std::string command, int client_fd) {
       response = format_bulk_string(val);
     }
   }
-  send(client_fd, response.data(), response.size(), 0);
 
+  return response;
+}
+
+void parse_command(std::string command, int client_fd) {
+  int total_elements;
+  int ptr = 1;
+
+  // get total elements in resp array
+  while (ptr < command.length()) {
+    char c = command[ptr];
+    if (c < '0' || c > '9') {
+      total_elements = std::stoi(command.substr(1, ptr-1));
+      break;
+    }
+    ptr++;
+  }
+
+  // retrieve all arguments in the array
+  std::string args[total_elements]; 
+  for (int i = 0; i < total_elements; i++) {
+    bool is_arg_found = false;
+    while (ptr < command.length() && !is_arg_found) {
+      ptr += 3;
+      int arg_length;
+      for (int j = ptr; j < command.length(); j++) {
+        char c = command[j];
+
+        if (c < '0' || c > '9') {
+          arg_length = std::stoi(command.substr(ptr, j-ptr));
+          ptr = j + 2;
+          break;
+        }
+      }
+      args[i] = command.substr(ptr, arg_length);
+      ptr += arg_length;
+      is_arg_found = true;
+    }
+  }
+  
+  std::string command_type = to_lower(args[0]);
+  std::string response = execute_command(command_type, args);
+
+  send(client_fd, response.data(), response.size(), 0);
 }
 
 void handle_socket(int client_fd) {
