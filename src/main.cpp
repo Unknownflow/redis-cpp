@@ -76,6 +76,17 @@ std::string execute_command(const std::vector<std::string>& args) {
       response = format_bulk_string(val);
     }
 
+  } else if (command_type == "lpush") {
+    std::string list_name = args[1];
+
+    for (int i = 2; i < num_args; i++) {
+      std::string elem = args[i];
+      list_map[list_name].emplace(elem, 0);
+    }
+
+    int total_elems = list_map[list_name].size();
+    response = format_integer(total_elems);
+
   } else if (command_type == "rpush") {
     std::string list_name = args[1];
 
