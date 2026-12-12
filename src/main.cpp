@@ -10,9 +10,14 @@
 #include <thread>
 #include <string_view>
 #include <unordered_map>
+#include <ctime>
+#include <chrono>
+#include <optional>
 #include "utils.h"
 
-std::unordered_map<std::string, std::string> table;
+using Expiry = std::optional<std::chrono::system_clock::time_point>;
+
+std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 
 void parse_command(std::string command, int client_fd) {
   int total_elements;
@@ -60,12 +65,45 @@ void parse_command(std::string command, int client_fd) {
   } else if (command_type == "set") {
     std::string key = args[1];
     std::string val = args[2];
-    table[key] = val;
+    
+    if (total_elements > 4) {
+      // expiry flag given
+      std::string opt_key = args[3];
+      int opt_val = std::stoi(args[4]);
+      
+      auto now = std::chrono::system_clock::now();
+      Expiry expiry_time;
+
+      if (opt_key == "EX") {
+        // EX flag represents seconds expiry
+        expiry_time = now + std::chrono::seconds(opt_val);
+      } else if (opt_key == "PX") {
+        // PX flag represents milliseconds expiry
+        expiry_time = now + std::chrono::milliseconds(opt_val);
+      }
+      table[key] = {val, expiry_time};
+    } else {
+      // expiry flag not given
+      table[key] = {val, std::nullopt};
+    }
+
     response = format_simple_string("OK");
+
   } else if (command_type == "get") {
     std::string key = args[1];
-    std::string val = table.at(key);
-    response = format_bulk_string(val);
+    std::pair<std::string, Expiry> pair = table.at(key);
+
+    auto now = std::chrono::system_clock::now();
+    std::string val = pair.first;
+    Expiry expiry_time = pair.second;
+
+    if (expiry_time && now >= *expiry_time) {
+      // expired
+      response = format_null_bulk_string();
+    } else {
+      // not expired
+      response = format_bulk_string(val);
+    }
   }
   send(client_fd, response.data(), response.size(), 0);
 

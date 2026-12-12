@@ -16,3 +16,7 @@ std::string format_simple_string(std::string s) {
 std::string format_bulk_string(std::string s) {
   return "$" + std::to_string(s.size()) + "\r\n" + s + "\r\n";
 }
+
+std::string format_null_bulk_string() {
+  return "$-1\r\n";
+}
