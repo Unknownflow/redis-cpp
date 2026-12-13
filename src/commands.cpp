@@ -12,7 +12,7 @@
 #include <thread>
 #include "utils.h"
 #include "commands.h"
-#include "validate.h"
+#include "stream_id.h"
 #include <semaphore>
 
 struct Waiter {
@@ -20,7 +20,7 @@ struct Waiter {
   std::optional<std::string> value;
 };
 
-struct Stream {
+struct StreamEntry {
   std::string entry_id;
   std::unordered_map<std::string, std::string> data;
 };
@@ -32,7 +32,7 @@ using Expiry = std::optional<std::chrono::system_clock::time_point>;
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 std::unordered_map<std::string, std::deque<std::string>> list_map;
 std::unordered_map<std::string, std::deque<std::shared_ptr<Waiter>>> waiters;
-std::unordered_map<std::string, std::deque<Stream>> streams;
+std::unordered_map<std::string, std::deque<StreamEntry>> streams;
 
 std::string handle_set(const std::vector<std::string>& args) {
   std::string key = args[1];
@@ -248,18 +248,20 @@ std::string handle_xadd(const std::vector<std::string>& args) {
   if (entry_id == "0-0") {
     return format_simple_error("ERR The ID specified in XADD must be greater than 0-0");
   }
+
   std::string prev_entry_id;
   if (streams[stream_key].size() == 0) {
     prev_entry_id = "0-0";
   } else {
     prev_entry_id = streams[stream_key].back().entry_id; 
   }
-  if (!validate_entry_id(entry_id, prev_entry_id)) {
+
+  std::string next_entry_id = resolve_entry_id(entry_id, prev_entry_id);
+  if (next_entry_id == "") {
     return format_simple_error("ERR The ID specified in XADD is equal or smaller than the target stream top item");
   }
 
-  Stream stream{entry_id};
-
+  StreamEntry stream{next_entry_id};
   for (int i = 3; i < args.size(); i+=2) {
     std::string key = args[i];
     std::string val = args[i+1];
@@ -267,7 +269,7 @@ std::string handle_xadd(const std::vector<std::string>& args) {
   }
 
   streams[stream_key].push_back(stream);
-  return format_bulk_string(entry_id);
+  return format_bulk_string(next_entry_id);
 }
 
 }
