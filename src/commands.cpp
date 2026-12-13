@@ -19,6 +19,11 @@ struct Waiter {
   std::optional<std::string> value;
 };
 
+struct Stream {
+  std::string entry_id;
+  std::unordered_map<std::string, std::string> data;
+}
+
 namespace {
 
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
@@ -26,6 +31,7 @@ using Expiry = std::optional<std::chrono::system_clock::time_point>;
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 std::unordered_map<std::string, std::deque<std::string>> list_map;
 std::unordered_map<std::string, std::deque<std::shared_ptr<Waiter>>> waiters;
+std::unordered_map<std::string, std::deque<Stream>> streams;
 
 std::string handle_set(const std::vector<std::string>& args) {
   std::string key = args[1];
@@ -227,6 +233,25 @@ std::string handle_type(const std::vector<std::string>& args) {
   return format_simple_string("none");
 }
 
+std::string handle_xadd(const std::vector<std::string>& args) {
+  if (args.size() < 5 || (args.size() - 3) % 2 != 0) {
+    return "-ERR wrong number of arguments for 'xadd' command\r\n";
+  }
+  
+  std::string stream_key = args[1];
+  std::string entry_id = args[2];
+  Stream stream{entry_id};
+  
+  for (int i = 3; i < args.size(); i+=2) {
+    std::string key = args[i];
+    std::string val = args[i+1];
+    stream.data[key] = val;
+  }
+
+  streams[stream_key].push_back(stream);
+  return format_bulk_string(entry_id);
+}
+
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
@@ -243,6 +268,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "lpop")   return handle_lpop(args);
     if (command == "blpop")  return handle_blpop(args);
     if (command == "type")   return handle_type(args);
+    if (command == "xadd")   return handle_xadd(args);
 
     return "";
 }
