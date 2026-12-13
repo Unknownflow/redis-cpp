@@ -22,7 +22,7 @@ struct Waiter {
 struct Stream {
   std::string entry_id;
   std::unordered_map<std::string, std::string> data;
-}
+};
 
 namespace {
 
@@ -241,7 +241,7 @@ std::string handle_xadd(const std::vector<std::string>& args) {
   std::string stream_key = args[1];
   std::string entry_id = args[2];
   Stream stream{entry_id};
-  
+
   for (int i = 3; i < args.size(); i+=2) {
     std::string key = args[i];
     std::string val = args[i+1];
