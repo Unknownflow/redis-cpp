@@ -230,6 +230,10 @@ std::string handle_type(const std::vector<std::string>& args) {
     return format_simple_string("string");
   }
 
+  if (stream.contains(key)) {
+    return format_simple_string("stream");
+  }
+
   return format_simple_string("none");
 }
 
