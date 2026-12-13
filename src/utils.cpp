@@ -8,9 +8,24 @@ constexpr char CRLF[] = "\r\n";
 
 // takes a copy by value
 std::string to_lower(std::string s) {   
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-    return s;
+  std::transform(s.begin(), s.end(), s.begin(),
+    [](unsigned char c) { return std::tolower(c); });
+  return s;
+}
+
+std::vector<std::string> split_string(std::string s, char delimiter) {\
+  std::vector<std::string> res;
+  int prev = 0;
+
+  for (int i = 0; i < s.length(); i++) {
+    if (s[i] == delimiter) {
+      res.push_back(s.substr(prev, i - prev));
+      prev = i + 1;
+    }
+  }
+
+  res.push_back(s.substr(prev));
+  return res;
 }
 
 std::string format_simple_string(std::string_view s) {
@@ -43,3 +58,6 @@ std::string format_null_array() {
   return "*-1\r\n";
 }
 
+std::string format_simple_error(std::string error) {
+  return std::format("-{}{}", error, CRLF);
+}

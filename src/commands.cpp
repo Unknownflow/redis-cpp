@@ -12,6 +12,7 @@
 #include <thread>
 #include "utils.h"
 #include "commands.h"
+#include "validate.h"
 #include <semaphore>
 
 struct Waiter {
@@ -244,6 +245,19 @@ std::string handle_xadd(const std::vector<std::string>& args) {
   
   std::string stream_key = args[1];
   std::string entry_id = args[2];
+  if (entry_id == "0-0") {
+    return format_simple_error("ERR The ID specified in XADD must be greater than 0-0");
+  }
+  std::string prev_entry_id;
+  if (streams[stream_key].size() == 0) {
+    prev_entry_id = "0-0";
+  } else {
+    prev_entry_id = streams[stream_key].back().entry_id; 
+  }
+  if (!validate_entry_id(entry_id, prev_entry_id)) {
+    return format_simple_error("ERR The ID specified in XADD is equal or smaller than the target stream top item");
+  }
+
   Stream stream{entry_id};
 
   for (int i = 3; i < args.size(); i+=2) {
