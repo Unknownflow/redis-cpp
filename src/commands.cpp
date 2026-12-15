@@ -285,7 +285,7 @@ std::string handle_xrange(const std::vector<std::string>& args) {
   
   std::vector<StreamEntry> res = filter_stream(streams[stream_key], start, end);
 
-  return format_array();
+  return format_stream_entries(res);
 }
 
 }
