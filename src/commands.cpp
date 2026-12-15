@@ -10,15 +10,11 @@
 #include <deque>
 #include <algorithm>
 #include <thread>
-#include <cstdint>
 #include <semaphore>
-#include <limits>
 
 #include "utils.h"
 #include "commands.h"
 #include "stream_id.h"
-
-constexpr auto max_value = std::numeric_limits<std::uint64_t>::max();
 
 struct Waiter {
   std::binary_semaphore ready{0};
@@ -281,7 +277,7 @@ std::string handle_xrange(const std::vector<std::string>& args) {
   }
 
   StreamEntryId start = parse_entry_id(args[2], 0);
-  StreamEntryId end = parse_entry_id(args[3], max_value);
+  StreamEntryId end = parse_entry_id(args[3], utils::MAX_VALUE);
   
   std::vector<StreamEntry> res = filter_stream(streams[stream_key], start, end);
 

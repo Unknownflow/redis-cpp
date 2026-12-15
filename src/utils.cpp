@@ -4,8 +4,6 @@
 #include <vector>
 #include <format>
 
-constexpr char CRLF[] = "\r\n";
-
 // takes a copy by value
 std::string to_lower(std::string s) {   
   std::transform(s.begin(), s.end(), s.begin(),

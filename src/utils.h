@@ -4,6 +4,12 @@
 #include <string_view>
 #include <vector>
 #include <variant>
+#include <limits>
+
+namespace utils {
+  constexpr char CRLF[] = "\r\n";
+  constexpr auto MAX_VALUE = std::numeric_limits<std::uint64_t>::max();
+}
 
 struct RespValue {
   std::variant<std::string, std::vector<RespValue>> value;

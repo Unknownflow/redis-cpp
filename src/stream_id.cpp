@@ -13,7 +13,11 @@ StreamEntryId parse_entry_id(std::string entry_id, std::uint64_t default_seq_num
   if (entry_id == "-" && default_seq_num == 0) {
     return StreamEntryId{0, 0};
   }
-  
+
+  if (entry_id == "+" && default_seq_num == utils::MAX_VALUE) {
+    return StreamEntryId{utils::MAX_VALUE, utils::MAX_VALUE};
+  }
+
   std::vector<std::string> entry_elems = split_string(entry_id, '-');
 
   if (entry_elems.size() == 1) {
