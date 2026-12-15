@@ -309,7 +309,7 @@ std::string handle_xread(const std::vector<std::string>& args) {
     return format_null_array();
   }
 
-// [stream_key, [entry, entry, ...]]
+  // [stream_key, [entry, entry, ...]]
   std::vector<RespValue> stream_response;
   stream_response.push_back(RespValue{stream_key});
   stream_response.push_back(RespValue{
@@ -321,6 +321,8 @@ std::string handle_xread(const std::vector<std::string>& args) {
   response.push_back(RespValue{std::move(stream_response)});
 
   return format_resp_array(response);
+}
+
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
