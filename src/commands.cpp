@@ -273,7 +273,7 @@ std::string handle_xrange(const std::vector<std::string>& args) {
 
   std::string stream_key = args[1];
   if (streams.find(stream_key) == streams.end()) {
-    return format_null_array({});
+    return format_null_array();
   }
 
   StreamEntryId start = parse_entry_id(args[2], 0);
