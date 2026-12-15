@@ -10,6 +10,10 @@
 #include <deque>
 
 StreamEntryId parse_entry_id(std::string entry_id, std::uint64_t default_seq_num) {
+  if (entry_id == "-" && default_seq_num == 0) {
+    return StreamEntryId{0, 0};
+  }
+  
   std::vector<std::string> entry_elems = split_string(entry_id, '-');
 
   if (entry_elems.size() == 1) {
