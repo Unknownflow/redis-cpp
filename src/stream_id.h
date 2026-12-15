@@ -6,6 +6,8 @@
 #include <vector>
 #include <deque>
 
+#include "utils.h"
+
 struct StreamEntryId {
   std::uint64_t ms_time;
   std::uint64_t seq_num;
