@@ -5,6 +5,7 @@
 #include <vector>
 #include <variant>
 #include <limits>
+#include <cstdint>
 
 namespace utils {
   constexpr char CRLF[] = "\r\n";
