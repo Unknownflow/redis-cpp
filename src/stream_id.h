@@ -22,4 +22,6 @@ std::string resolve_entry_id(std::string entry_id, StreamEntryId prev_entry_id);
 
 std::vector<StreamEntry> filter_stream(const std::deque<StreamEntry>& stream, StreamEntryId start, StreamEntryId end);
 
-std::string format_stream_entries(const std::vector<StreamEntry>& entries);
+std::vector<StreamEntry> filter_stream_after(const std::deque<StreamEntry>& stream, StreamEntryId last_seen);
+
+std::vector<RespValue> build_stream_entries(const std::vector<StreamEntry>& entries);

@@ -272,8 +272,8 @@ std::string handle_xrange(const std::vector<std::string>& args) {
   }
 
   std::string stream_key = args[1];
-  if (streams[stream_key].empty()) {
-    return format_array({});
+  if (streams.find(stream_key) == streams.end()) {
+    return format_null_array({});
   }
 
   StreamEntryId start = parse_entry_id(args[2], 0);
@@ -281,9 +281,46 @@ std::string handle_xrange(const std::vector<std::string>& args) {
   
   std::vector<StreamEntry> res = filter_stream(streams[stream_key], start, end);
 
-  return format_stream_entries(res);
+  if (res.empty()) {
+    return format_null_array();
+  }
+
+  return format_resp_array(build_stream_entries(res));
 }
 
+std::string handle_xread(const std::vector<std::string>& args) {
+  if (args.size() != 4) {
+    return format_simple_error("ERR wrong number of arguments for 'xread' command");
+  }
+
+  if (to_lower(args[1]) != "streams") {
+    return format_simple_error("ERR syntax error");
+  }
+
+  std::string stream_key = args[2];
+  if (streams.find(stream_key) == streams.end()) {
+    return format_null_array();
+  }
+
+  StreamEntryId last_seen = parse_entry_id(args[3], 0);
+  std::vector<StreamEntry> entries = filter_stream_after(streams[stream_key], last_seen);
+
+  if (entries.empty()) {
+    return format_null_array();
+  }
+
+// [stream_key, [entry, entry, ...]]
+  std::vector<RespValue> stream_response;
+  stream_response.push_back(RespValue{stream_key});
+  stream_response.push_back(RespValue{
+      build_stream_entries(entries)
+  });
+
+  // [[stream_key, [entry, entry, ...]]]
+  std::vector<RespValue> response;
+  response.push_back(RespValue{std::move(stream_response)});
+
+  return format_resp_array(response);
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
@@ -302,6 +339,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "type")   return handle_type(args);
     if (command == "xadd")   return handle_xadd(args);
     if (command == "xrange") return handle_xrange(args);
+    if (command == "xread")  return handle_xread(args);
 
     return "";
 }

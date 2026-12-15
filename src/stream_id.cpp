@@ -76,7 +76,7 @@ std::string resolve_entry_id(std::string entry_id, StreamEntryId prev_entry_id) 
   return "";
 }
 
-std::string format_stream_entries(const std::vector<StreamEntry>& entries) {
+std::vector<RespValue> build_stream_entries(const std::vector<StreamEntry>& entries) {
   std::vector<RespValue> response;
   response.reserve(entries.size());
 
@@ -101,7 +101,7 @@ std::string format_stream_entries(const std::vector<StreamEntry>& entries) {
     response.push_back(RespValue{std::move(item)});
   }
 
-  return format_resp_array(response);
+  return response;
 }
 
 bool id_within_range(StreamEntryId id, StreamEntryId start, StreamEntryId end) {
@@ -117,11 +117,32 @@ bool id_within_range(StreamEntryId id, StreamEntryId start, StreamEntryId end) {
   return true;
 }
 
+bool id_after(StreamEntryId id, StreamEntryId last_seen) {
+  if (id.ms_time > last_seen.ms_time) {
+    return true;
+  }
+  if (id.ms_time == last_seen.ms_time && id.seq_num > last_seen.seq_num) {
+    return true;
+  }
+  return false;
+}
+
 std::vector<StreamEntry> filter_stream(const std::deque<StreamEntry>& stream, StreamEntryId start, StreamEntryId end) {
   std::vector<StreamEntry> res;
   for (int i = 0; i < stream.size(); i++){
     StreamEntryId id = stream[i].entry_id;
     if (id_within_range(id, start, end)) {
+      res.push_back(stream[i]);
+    }
+  }
+  return res;
+}
+
+std::vector<StreamEntry> filter_stream_after(const std::deque<StreamEntry>& stream, StreamEntryId last_seen) {
+  std::vector<StreamEntry> res;
+  for (int i = 0; i < stream.size(); i++){
+    StreamEntryId id = stream[i].entry_id;
+    if (id_after(id, last_seen)) {
       res.push_back(stream[i]);
     }
   }
