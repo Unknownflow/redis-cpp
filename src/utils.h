@@ -3,6 +3,11 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <variant>
+
+struct RespValue {
+  std::variant<std::string, std::vector<RespValue>> value;
+};
 
 std::string to_lower(std::string s);
 
@@ -16,7 +21,9 @@ std::string format_null_bulk_string();
 
 std::string format_integer(int num);
 
-std::string format_array(std::vector<std::string> array);
+std::string format_resp_array(const std::vector<RespValue>& array);
+
+std::string format_array(const std::vector<std::string>& array);
 
 std::string format_null_array();
 

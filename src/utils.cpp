@@ -44,14 +44,32 @@ std::string format_integer(int num) {
   return std::format(":{}{}", num, CRLF);
 }
 
-std::string format_array(std::vector<std::string> array) {
-  int size = array.size();
-  std::string result = std::format("*{}{}", size, CRLF);
-  for (int i = 0; i < size; i++) {
-    std::string str = array[i];
-    result += std::format("${}{}{}{}", str.length(), CRLF, str, CRLF);
+std::string format_resp_array(const std::vector<RespValue>& array) {
+  std::string result = std::format("*{}{}", array.size(), CRLF);
+
+  for (const auto& element : array) {
+    if (const auto* str = std::get_if<std::string>(&element.value)) {
+      result += format_bulk_string(*str);
+    } else {
+      const auto& nested =
+          std::get<std::vector<RespValue>>(element.value);
+
+      result += format_resp_array(nested);
+    }
   }
+
   return result;
+}
+
+std::string format_array(const std::vector<std::string>& array) {
+  std::vector<RespValue> values;
+  values.reserve(array.size());
+
+  for (const auto& str : array) {
+    values.push_back(RespValue{str});
+  }
+
+  return format_resp_array(values);
 }
 
 std::string format_null_array() {

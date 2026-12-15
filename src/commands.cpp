@@ -10,19 +10,19 @@
 #include <deque>
 #include <algorithm>
 #include <thread>
+#include <cstdint>
+#include <semaphore>
+#include <limits>
+
 #include "utils.h"
 #include "commands.h"
 #include "stream_id.h"
-#include <semaphore>
+
+constexpr auto max_value = std::numeric_limits<std::uint64_t>::max();
 
 struct Waiter {
   std::binary_semaphore ready{0};
   std::optional<std::string> value;
-};
-
-struct StreamEntry {
-  std::string entry_id;
-  std::unordered_map<std::string, std::string> data;
 };
 
 namespace {
@@ -249,10 +249,8 @@ std::string handle_xadd(const std::vector<std::string>& args) {
     return format_simple_error("ERR The ID specified in XADD must be greater than 0-0");
   }
 
-  std::string prev_entry_id;
-  if (streams[stream_key].size() == 0) {
-    prev_entry_id = "0-0";
-  } else {
+  StreamEntryId prev_entry_id{0, 0};
+  if (!streams[stream_key].empty()) {
     prev_entry_id = streams[stream_key].back().entry_id; 
   }
 
@@ -261,7 +259,7 @@ std::string handle_xadd(const std::vector<std::string>& args) {
     return format_simple_error("ERR The ID specified in XADD is equal or smaller than the target stream top item");
   }
 
-  StreamEntry stream{next_entry_id};
+  StreamEntry stream{parse_entry_id(next_entry_id, 0), {}};
   for (int i = 3; i < args.size(); i+=2) {
     std::string key = args[i];
     std::string val = args[i+1];
@@ -270,6 +268,24 @@ std::string handle_xadd(const std::vector<std::string>& args) {
 
   streams[stream_key].push_back(stream);
   return format_bulk_string(next_entry_id);
+}
+
+std::string handle_xrange(const std::vector<std::string>& args) {
+  if (args.size() != 4) {
+    return format_simple_error("xrange require 4 arguments");
+  }
+
+  std::string stream_key = args[1];
+  if (streams[stream_key].empty()) {
+    return format_array({});
+  }
+
+  StreamEntryId start = parse_entry_id(args[2], 0);
+  StreamEntryId end = parse_entry_id(args[3], max_value);
+  
+  std::vector<StreamEntry> res = filter_stream(streams[stream_key], start, end);
+
+  return format_array();
 }
 
 }
@@ -289,6 +305,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "blpop")  return handle_blpop(args);
     if (command == "type")   return handle_type(args);
     if (command == "xadd")   return handle_xadd(args);
+    if (command == "xrange") return handle_xrange(args);
 
     return "";
 }
