@@ -289,7 +289,7 @@ std::string handle_xrange(const std::vector<std::string>& args) {
 }
 
 std::string handle_xread(const std::vector<std::string>& args) {
-  if (args.size() != 4) {
+  if (args.size() < 4 || args.size() % 2 != 0) {
     return format_simple_error("ERR wrong number of arguments for 'xread' command");
   }
 
@@ -297,30 +297,37 @@ std::string handle_xread(const std::vector<std::string>& args) {
     return format_simple_error("ERR syntax error");
   }
 
-  std::string stream_key = args[2];
-  if (streams.find(stream_key) == streams.end()) {
+  const std::size_t stream_count = (args.size() - 2) / 2; 
+  std::vector<RespValue> stream_responses;
+  for (size_t i = 0; i < stream_count; i++) {
+    std::vector<RespValue> stream_response;
+    std::string stream_key = args[2 + i];
+    if (streams.find(stream_key) == streams.end()) {
+      continue;
+    }
+
+    StreamEntryId last_seen = parse_entry_id(args[2 + stream_count + i], 0);
+    std::vector<StreamEntry> entries = filter_stream_after(streams[stream_key], last_seen);
+
+    if (entries.empty()) {
+      continue;
+    }
+
+    // [stream_key, [entry, entry, ...]]
+    stream_response.push_back(RespValue{stream_key});
+    stream_response.push_back(RespValue{
+        build_stream_entries(entries)
+    });
+
+    // [[stream_key, [entry, entry, ...]]]
+    stream_responses.push_back(RespValue{std::move(stream_response)});
+  }
+
+  if (stream_responses.empty()) {
     return format_null_array();
   }
 
-  StreamEntryId last_seen = parse_entry_id(args[3], 0);
-  std::vector<StreamEntry> entries = filter_stream_after(streams[stream_key], last_seen);
-
-  if (entries.empty()) {
-    return format_null_array();
-  }
-
-  // [stream_key, [entry, entry, ...]]
-  std::vector<RespValue> stream_response;
-  stream_response.push_back(RespValue{stream_key});
-  stream_response.push_back(RespValue{
-      build_stream_entries(entries)
-  });
-
-  // [[stream_key, [entry, entry, ...]]]
-  std::vector<RespValue> response;
-  response.push_back(RespValue{std::move(stream_response)});
-
-  return format_resp_array(response);
+  return format_resp_array(stream_responses);
 }
 
 }
