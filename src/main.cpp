@@ -14,61 +14,63 @@
 #include <chrono>
 #include <vector>
 #include <algorithm>
+#include <cerrno>
 #include "utils.h"
 #include "commands.h"
+#include "resp_parser.h"
 
-std::vector<std::string> parse_input(std::string command) {
-  int total_elements;
-  int ptr = 1;
+namespace {
 
-  // get total elements in resp array
-  while (ptr < command.length()) {
-    char c = command[ptr];
-    if (c < '0' || c > '9') {
-      total_elements = std::stoi(command.substr(1, ptr-1));
-      break;
+bool send_all(int client_fd, std::string_view response) {
+  while (!response.empty()) {
+    const auto sent = send(client_fd, response.data(), response.size(), MSG_NOSIGNAL);
+    if (sent < 0 && errno == EINTR) {
+      continue;
     }
-    ptr++;
-  }
-
-  // retrieve all arguments in the array
-  std::vector<std::string> args(total_elements); 
-  for (int i = 0; i < total_elements; i++) {
-    bool is_arg_found = false;
-    while (ptr < command.length() && !is_arg_found) {
-      ptr += 3;
-      int arg_length;
-      for (int j = ptr; j < command.length(); j++) {
-        char c = command[j];
-
-        if (c < '0' || c > '9') {
-          arg_length = std::stoi(command.substr(ptr, j-ptr));
-          ptr = j + 2;
-          break;
-        }
-      }
-      args[i] = command.substr(ptr, arg_length);
-      ptr += arg_length;
-      is_arg_found = true;
+    if (sent <= 0) {
+      return false;
     }
+    response.remove_prefix(static_cast<std::size_t>(sent));
   }
-  
-  return args;
+  return true;
 }
+
+}  // namespace
 
 void handle_socket(int client_fd) {
   char buffer[1024];
+  std::string pending_input;
+  bool connected = true;
 
-  while (true) {
-    int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
+  while (connected) {
+    const auto bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
+    if (bytes_received < 0 && errno == EINTR) {
+      continue;
+    }
     if (bytes_received <= 0) {
       break;
     }
-    std::string command(buffer, bytes_received);
+    pending_input.append(buffer, static_cast<std::size_t>(bytes_received));
 
-    std::vector<std::string> args = parse_input(command);
-    std::string response = execute_command(args);
-    send(client_fd, response.data(), response.size(), 0);
+    std::size_t consumed = 0;
+    while (consumed < pending_input.size()) {
+      auto command = parse_command(std::string_view(pending_input).substr(consumed));
+      if (command.status == CommandParseStatus::Incomplete) {
+        break;  // Keep these bytes until the next recv completes the command.
+      }
+      if (command.status == CommandParseStatus::Invalid) {
+        send_all(client_fd, format_simple_error("ERR Protocol error: invalid command frame"));
+        connected = false;
+        break;
+      }
+
+      consumed += command.bytes_consumed;
+      if (!send_all(client_fd, execute_command(command.args))) {
+        connected = false;
+        break;
+      }
+    }
+    pending_input.erase(0, consumed);
   }
 
   close(client_fd);
