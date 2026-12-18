@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <optional>
 #include <deque>
-#include <algorithm>
-#include <thread>
 #include <semaphore>
+#include <memory>
+#include <mutex>
 
 #include "utils.h"
 #include "commands.h"
@@ -25,6 +25,9 @@ namespace {
 
 using Expiry = std::optional<std::chrono::system_clock::time_point>;
 
+// execute_command holds this mutex throughout every handler, except while
+// BLPOP waits. It protects all storage, waiter queues, and Waiter::value.
+std::mutex storage_mutex;
 std::unordered_map<std::string, std::pair<std::string, Expiry>> table;
 std::unordered_map<std::string, std::deque<std::string>> list_map;
 std::unordered_map<std::string, std::deque<std::shared_ptr<Waiter>>> waiters;
@@ -83,20 +86,29 @@ std::string handle_get(const std::vector<std::string>& args) {
   }
 }
 
+// Called with storage_mutex held, after the entire push has been applied.
+void serve_list_waiters(const std::string& list_name) {
+  auto& list = list_map[list_name];
+  auto& pending = waiters[list_name];
+  while (!list.empty() && !pending.empty()) {
+    auto waiter = pending.front();
+    pending.pop_front();
+    waiter->value = std::move(list.front());
+    list.pop_front();
+    waiter->ready.release();
+  }
+}
+
 std::string handle_lpush(const std::vector<std::string>& args) {
   std::string list_name = args[1];
 
   for (int i = 2; i < std::size(args); i++) {
     std::string elem = args[i];
     list_map[list_name].push_front(elem);
-    if (waiters[list_name].size() > 0) {
-      waiters[list_name].front()->value = elem;
-      waiters[list_name].front()->ready.release();
-      waiters[list_name].pop_front();
-    }
   }
 
   int total_elems = list_map[list_name].size();
+  serve_list_waiters(list_name);
   return format_integer(total_elems);
 }
 
@@ -106,14 +118,10 @@ std::string handle_rpush(const std::vector<std::string>& args) {
   for (int i = 2; i < std::size(args); i++) {
     std::string elem = args[i];
     list_map[list_name].push_back(elem);
-    if (waiters[list_name].size() > 0) {
-      waiters[list_name].front()->value = list_map[list_name].front();
-      waiters[list_name].front()->ready.release();
-      waiters[list_name].pop_front();
-    }
   }
 
   int total_elems = list_map[list_name].size();
+  serve_list_waiters(list_name);
   return format_integer(total_elems);
 }
 
@@ -167,7 +175,7 @@ std::string handle_llen(const std::vector<std::string>& args) {
 std::string handle_lpop(const std::vector<std::string>& args) {
   std::string list_name = args[1];
 
-  if (!list_map.contains(list_name)) {
+  if (!list_map.contains(list_name) || list_map[list_name].empty()) {
     return format_null_bulk_string();
   }
 
@@ -191,13 +199,15 @@ std::string handle_lpop(const std::vector<std::string>& args) {
   return format_null_bulk_string();
 }
 
-std::string handle_blpop(const std::vector<std::string>& args) {
+std::string handle_blpop(const std::vector<std::string>& args,
+                         std::unique_lock<std::mutex>& storage_lock) {
   std::string list_name = args[1];
 
   // if element exists, return immediately
   if (list_map[list_name].size() != 0) {
+    std::string value = std::move(list_map[list_name].front());
     list_map[list_name].pop_front();
-    return format_array({list_name, list_map[list_name].front()});
+    return format_array({list_name, value});
   }
 
   bool signalled;
@@ -206,6 +216,9 @@ std::string handle_blpop(const std::vector<std::string>& args) {
     auto waiter = std::make_shared<Waiter>();
     waiters[list_name].push_back(waiter);
 
+    // Register before unlocking so a push cannot miss this waiter. Never
+    // retain references or iterators into shared containers across the wait.
+    storage_lock.unlock();
     if (timeout == 0) {
       // infinite timeout
       waiter->ready.acquire();
@@ -216,7 +229,10 @@ std::string handle_blpop(const std::vector<std::string>& args) {
         std::chrono::duration<double>(timeout)
       );
     }
+    storage_lock.lock();
 
+    // A producer may have fulfilled the waiter after the timed wait expired
+    // but before we reacquired the lock. Resolve delivery/cancellation here.
     if (!signalled && !waiter->value.has_value()) {
       // still unfulfilled: cancel waiting request
       std::erase(waiters[list_name], waiter);
@@ -341,6 +357,7 @@ std::string handle_xread(const std::vector<std::string>& args) {
 }
 
 std::string execute_command(const std::vector<std::string>& args) {
+    std::unique_lock<std::mutex> storage_lock(storage_mutex);
     std::string command = to_lower(args[0]);
 
     if (command == "ping")   return format_simple_string("PONG");
@@ -352,7 +369,7 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "lrange") return handle_lrange(args);
     if (command == "llen")   return handle_llen(args);
     if (command == "lpop")   return handle_lpop(args);
-    if (command == "blpop")  return handle_blpop(args);
+    if (command == "blpop")  return handle_blpop(args, storage_lock);
     if (command == "type")   return handle_type(args);
     if (command == "xadd")   return handle_xadd(args);
     if (command == "xrange") return handle_xrange(args);
