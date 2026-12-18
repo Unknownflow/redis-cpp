@@ -59,8 +59,16 @@ std::string handle_set(const std::vector<std::string>& args) {
 }
 
 std::string handle_get(const std::vector<std::string>& args) {
+  if (args.size() != 2) {
+    return format_simple_error("ERR wrong number of arguments for 'get' command");
+  }
+
   std::string key = args[1];
-  std::pair<std::string, Expiry> pair = table.at(key);
+  auto it = table.find(key);
+  if (it == table.end()) {
+    return format_null_bulk_string();
+  }
+  const auto& pair = it->second;
 
   auto now = std::chrono::system_clock::now();
   std::string val = pair.first;
