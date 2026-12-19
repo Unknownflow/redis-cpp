@@ -33,10 +33,34 @@ std::unordered_map<std::string, std::deque<std::string>> list_map;
 std::unordered_map<std::string, std::deque<std::shared_ptr<Waiter>>> waiters;
 std::unordered_map<std::string, std::deque<StreamEntry>> streams;
 
+
+std::string handle_ping(const std::vector<std::string>& args) {
+  if (args.size() != 1 && args.size() != 2) {
+    return format_simple_error("ERR wrong number of arguments for 'ping' command");
+  }
+
+  if (args.size() == 2) {
+    return format_bulk_string(args[1]);
+  }
+
+  return format_simple_string("PONG");
+}
+
+std::string handle_echo(const std::vector<std::string>& args) {
+  if (args.size() != 2) {
+    return format_simple_error("ERR wrong number of arguments for 'echo' command");
+  }
+
+  return format_bulk_string(args[1]);
+}
+
 std::string handle_set(const std::vector<std::string>& args) {
+  if (args.size() < 3) {
+    return format_simple_error("ERR wrong number of arguments for 'set' command");
+  }
+
   std::string key = args[1];
   std::string val = args[2];
-  
   if (std::size(args) > 4) {
     // expiry flag given
     std::string opt_key = args[3]; // accept only EX or PX for now
@@ -100,6 +124,10 @@ void serve_list_waiters(const std::string& list_name) {
 }
 
 std::string handle_lpush(const std::vector<std::string>& args) {
+  if (args.size() < 3) {
+    return format_simple_error("ERR wrong number of arguments for 'lpush' command");
+  }
+
   std::string list_name = args[1];
 
   for (int i = 2; i < std::size(args); i++) {
@@ -113,6 +141,10 @@ std::string handle_lpush(const std::vector<std::string>& args) {
 }
 
 std::string handle_rpush(const std::vector<std::string>& args) {
+  if (args.size() < 3) {
+    return format_simple_error("ERR wrong number of arguments for 'rpush' command");
+  }
+
   std::string list_name = args[1];
 
   for (int i = 2; i < std::size(args); i++) {
@@ -126,6 +158,10 @@ std::string handle_rpush(const std::vector<std::string>& args) {
 }
 
 std::string handle_lrange(const std::vector<std::string>& args) {
+  if (args.size() != 4) {
+    return format_simple_error("ERR wrong number of arguments for 'lrange' command");
+  }
+
   std::string list_name = args[1];
   int start = std::stoi(args[2]);
   int stop = std::stoi(args[3]);
@@ -163,6 +199,10 @@ std::string handle_lrange(const std::vector<std::string>& args) {
 }
 
 std::string handle_llen(const std::vector<std::string>& args) {
+  if (args.size() != 2) {
+    return format_simple_error("ERR wrong number of arguments for 'llen' command");
+  }
+
   std::string list_name = args[1];
 
   if (list_map.contains(list_name)) {
@@ -173,10 +213,20 @@ std::string handle_llen(const std::vector<std::string>& args) {
 }
 
 std::string handle_lpop(const std::vector<std::string>& args) {
+  if (args.size() != 2 && args.size() != 3) {
+    return format_simple_error("ERR wrong number of arguments for 'lpop' command");
+  }
+
   std::string list_name = args[1];
 
   if (!list_map.contains(list_name) || list_map[list_name].empty()) {
     return format_null_bulk_string();
+  }
+
+  if (std::size(args) == 2) {
+    std::string first = list_map[list_name].front();
+    list_map[list_name].pop_front();
+    return format_bulk_string(first);
   }
 
   if (std::size(args) == 3) {
@@ -190,10 +240,6 @@ std::string handle_lpop(const std::vector<std::string>& args) {
     }
 
     return format_array(removed_elems);
-  } else if (std::size(args) == 2) {
-    std::string first = list_map[list_name].front();
-    list_map[list_name].pop_front();
-    return format_bulk_string(first);
   }
 
   return format_null_bulk_string();
@@ -201,6 +247,10 @@ std::string handle_lpop(const std::vector<std::string>& args) {
 
 std::string handle_blpop(const std::vector<std::string>& args,
                          std::unique_lock<std::mutex>& storage_lock) {
+  if (args.size() != 3) {
+    return format_simple_error("ERR wrong number of arguments for 'blpop' command");
+  }
+
   std::string list_name = args[1];
 
   // if element exists, return immediately
@@ -246,6 +296,10 @@ std::string handle_blpop(const std::vector<std::string>& args,
 }
 
 std::string handle_type(const std::vector<std::string>& args) {
+  if (args.size() != 2) {
+    return format_simple_error("ERR wrong number of arguments for 'type' command");
+  }
+
   std::string key = args[1];
   if (table.contains(key)) {
     return format_simple_string("string");
@@ -360,8 +414,8 @@ std::string execute_command(const std::vector<std::string>& args) {
     std::unique_lock<std::mutex> storage_lock(storage_mutex);
     std::string command = to_lower(args[0]);
 
-    if (command == "ping")   return format_simple_string("PONG");
-    if (command == "echo")   return format_bulk_string(args[1]);
+    if (command == "ping")   return handle_ping(args);
+    if (command == "echo")   return handle_echo(args);
     if (command == "set")    return handle_set(args);
     if (command == "get")    return handle_get(args);
     if (command == "lpush")  return handle_lpush(args);
@@ -375,5 +429,5 @@ std::string execute_command(const std::vector<std::string>& args) {
     if (command == "xrange") return handle_xrange(args);
     if (command == "xread")  return handle_xread(args);
 
-    return "";
+    return format_simple_error("ERR unknown command");
 }
